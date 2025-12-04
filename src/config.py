@@ -18,7 +18,14 @@ ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS")
 if ALLOWED_ORIGINS:
     ALLOWED_ORIGINS = ALLOWED_ORIGINS.split(",")
 else:
-    ALLOWED_ORIGINS = ["http://localhost", "http://127.0.0.1", "http://*", "https://localhost", "https://127.0.0.1", "vscode-file://vscode-app"]
+    ALLOWED_ORIGINS = [
+        "http://localhost",
+        "http://127.0.0.1",
+        "http://*",
+        "https://localhost",
+        "https://127.0.0.1",
+        "vscode-file://vscode-app",
+    ]
 
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS")
 if ALLOWED_HOSTS:
@@ -31,7 +38,7 @@ root_logger = logging.getLogger()
 root_logger.setLevel(getattr(logging, LOG_LEVEL, logging.INFO))
 
 # Create formatter
-log_formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+log_formatter = logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 
 # Remove existing handlers to avoid duplication if script is reloaded
 for handler in root_logger.handlers[:]:
@@ -46,11 +53,7 @@ root_logger.addHandler(console_handler)
 log_file = Path(LOG_FILE_PATH)
 log_file.parent.mkdir(parents=True, exist_ok=True)
 
-file_handler = RotatingFileHandler(
-    log_file,
-    maxBytes=LOG_MAX_BYTES,
-    backupCount=LOG_BACKUP_COUNT
-)
+file_handler = RotatingFileHandler(log_file, maxBytes=LOG_MAX_BYTES, backupCount=LOG_BACKUP_COUNT)
 file_handler.setFormatter(log_formatter)
 root_logger.addHandler(file_handler)
 
@@ -64,6 +67,22 @@ DB_USER = os.getenv("DB_USER")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
 DB_NAME = os.getenv("DB_NAME")
 DB_CHARSET = os.getenv("DB_CHARSET")
+
+# Log database configuration (mask password for security)
+logger.info(
+    f"Database configuration - Host: {DB_HOST}, Port: {DB_PORT}, User: {'<set>' if DB_USER else '<missing>'}, Password: {'<set>' if DB_PASSWORD else '<missing>'}, Name: {DB_NAME}, Charset: {DB_CHARSET}"
+)
+
+# Debug: Log all environment variables starting with DB_ (mask sensitive values)
+db_env_vars = {
+    k: ("<set>" if "PASSWORD" in k.upper() else v)
+    for k, v in os.environ.items()
+    if k.startswith("DB_")
+}
+if db_env_vars:
+    logger.debug(f"All DB_* environment variables: {db_env_vars}")
+else:
+    logger.warning("No DB_* environment variables found in process environment")
 
 # --- SSL Configuration ---
 DB_SSL = os.getenv("DB_SSL", "false").lower() == "true"
@@ -91,7 +110,9 @@ HF_MODEL = os.getenv("HF_MODEL")
 
 # --- Validation ---
 if not all([DB_USER, DB_PASSWORD]):
-    logger.error("Database credentials (DB_USER, DB_PASSWORD) not found in environment variables or .env file.")
+    logger.error(
+        "Database credentials (DB_USER, DB_PASSWORD) not found in environment variables or .env file."
+    )
 
 # Embedding Provider and Keys
 logger.info(f"Selected Embedding Provider: {EMBEDDING_PROVIDER}")
@@ -109,7 +130,11 @@ elif EMBEDDING_PROVIDER == "huggingface":
         raise ValueError("HuggingFace model is required when EMBEDDING_PROVIDER is 'huggingface'.")
 else:
     EMBEDDING_PROVIDER = None
-    logger.info(f"No EMBEDDING_PROVIDER selected or it is set to None. Disabling embedding features.")
+    logger.info(
+        f"No EMBEDDING_PROVIDER selected or it is set to None. Disabling embedding features."
+    )
 
 logger.info(f"Read-only mode: {MCP_READ_ONLY}")
-logger.info(f"Logging to console and to file: {LOG_FILE_PATH} (Level: {LOG_LEVEL}, MaxSize: {LOG_MAX_BYTES}B, Backups: {LOG_BACKUP_COUNT})")
+logger.info(
+    f"Logging to console and to file: {LOG_FILE_PATH} (Level: {LOG_LEVEL}, MaxSize: {LOG_MAX_BYTES}B, Backups: {LOG_BACKUP_COUNT})"
+)
